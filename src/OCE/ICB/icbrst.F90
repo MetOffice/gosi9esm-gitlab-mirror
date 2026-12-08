@@ -39,9 +39,10 @@ MODULE icbrst
    INTEGER ::   nyearid, ndayid
    INTEGER ::   nscaling_id, nmass_of_bits_id, nheat_density_id, numberid
    INTEGER ::   nsiceid, nsheatid, ncalvid, ncalvhid, nkountid
-   INTEGER ::   nret, ncid, nc_dim
+   INTEGER ::   nret, ncid, nc_dim, nrst_test
    
    INTEGER,  DIMENSION(3)                  :: nstrt3, nlngth3
+   INTEGER,  DIMENSION(4)                  :: n_rst_dims
 
    !!----------------------------------------------------------------------
    !! NEMO/OCE 4.0 , NEMO Consortium (2018)
@@ -138,8 +139,10 @@ CONTAINS
       IF ( lwp .AND. nn_verbose_level >= 0 )   &
          WRITE(numout,'(2(a,i5))') 'icebergs, read_restart_bergs: # bergs =',jn,' on PE',narea-1
       IF( lk_mpp ) THEN
-         ! Only mpp_sum ibergs_in_file if we are reading from multiple restart files. 
-         IF( INDEX(iom_file(ncid)%name,'icebergs.nc' ) .EQ. 0 ) CALL mpp_sum('icbrst', ibergs_in_file)
+      !  (JP) storing dimensions of rstart in n_rst_dims (reading from 'calving' 2D field)
+         nrst_test = iom_varid(ncid,'calving',n_rst_dims)
+         !  (JP) if dimensions of rstart file opened by proc 0 are smaller the than whole domain (Ni0glo,Nj0glo), then there must be  multiple rstart files, hence the 'mpp_sum('icbrst', ibergs_in_file)'
+         IF( n_rst_dims(1)*n_rst_dims(2) < Ni0glo * Nj0glo   )  CALL mpp_sum('icbrst', ibergs_in_file)
          CALL mpp_sum('icbrst', jn)
       ENDIF
       IF( lwp )   WRITE(numout,'(a,i5,a,i5,a)') 'icebergs, icb_rst_read: there were',ibergs_in_file,   &
